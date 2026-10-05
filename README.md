@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="dadmin-header-cream.png" alt="A 1950s father at a desk with a typewriter, a stack of forms and a wall calendar, beside the words IT'S DADMIN!" width="700">
 </p>
 
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://ko-fi.com/W7W7H4VS6"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a>
+  <a href="https://ko-fi.com/cj48744"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a>
 </p>
 
 ---
@@ -47,7 +47,7 @@ so. If fares are climbing, it says by how much. If you have been sitting on
 something for three weeks, it names it.
 
 **Never invents a fact about your family.** Sizes, dates, provider names, past
-appointments — these come from your files or from you. If something is missing
+appointments â€” these come from your files or from you. If something is missing
 or stale, it says so and asks. A confidently wrong shoe size is worse than no
 shoe size, because you will act on it.
 
@@ -65,7 +65,7 @@ This repo is its own marketplace, so you add it once and install from it.
 ```
 
 **In the Claude desktop app**, once the marketplace above is added: click the
-**+** next to the prompt box, choose **Plugins → Add plugin**, and pick
+**+** next to the prompt box, choose **Plugins â†’ Add plugin**, and pick
 Dadmin from the browser.
 
 Worth knowing: the desktop plugin browser lists plugins from marketplaces you
@@ -82,20 +82,20 @@ Updating later:
 
 ## Setup
 
-Once installed, say **"set up Dadmin"**. Nothing prompts you — you have
+Once installed, say **"set up Dadmin"**. Nothing prompts you â€” you have
 to ask.
 
 Six questions, about two minutes:
 
-1. Connect a folder — it keeps everything there, so pick a synced one
+1. Connect a folder â€” it keeps everything there, so pick a synced one
 2. Who is in the household, and the kids' birthdates
 3. Which school, and what address it emails from
-4. What you use to track tasks — or nothing, which works fine
+4. What you use to track tasks â€” or nothing, which works fine
 5. Which domains to track
 6. When you want the weekly brief
 
 That writes `config.md` into the folder you connected. It is plain markdown and
-you can edit it by hand any time, which is the point — you should never have to
+you can edit it by hand any time, which is the point â€” you should never have to
 ask an AI to change a fact about your own family.
 
 ### Then do these three things
@@ -162,19 +162,19 @@ costs you, rather than silently producing a thinner answer.
 **Nothing personal is in this repo, and nothing personal is sent anywhere.**
 
 Skill logic lives here, on GitHub, versioned. Your family's actual data lives in
-the folder you chose during setup — school calendar, sizes, medical dates,
+the folder you chose during setup â€” school calendar, sizes, medical dates,
 reciprocity ledger. Those files are yours, they stay on your machine and your
 own cloud drive, and they are gitignored.
 
 The week-ahead page is the one thing that leaves the folder, and it is designed
 to leave as a **file, not a link**. The page itself is an HTML file in your data
 folder, gitignored like everything else there. Each week it is printed to a
-dated PDF — `Week Ahead 2026-09-14.pdf`, named for that week's Monday — in an
+dated PDF â€” `Week Ahead 2026-09-14.pdf`, named for that week's Monday â€” in an
 archive folder you choose. The PDF is what you send: it needs no account, works
 offline, and leaves nothing hosted.
 
 Publishing it as a hosted page is optional and off unless you ask. Either way it
-carries schedule information only — no addresses, no phone numbers, no medical
+carries schedule information only â€” no addresses, no phone numbers, no medical
 detail beyond the fact of an appointment.
 
 One PDF per week, overwritten as the week updates, so the folder becomes a
@@ -231,7 +231,7 @@ even if you never install this.
 
 Everything here is markdown. Open a skill and edit it.
 
-The lead times are a starting point, not gospel — venue booking windows and camp
+The lead times are a starting point, not gospel â€” venue booking windows and camp
 registration dates vary a lot by city, and if yours are different, change the
 table. The task chains are the same: if your family has a step that always gets
 missed, add it.
@@ -245,7 +245,7 @@ systems, and for task managers not yet supported.
 
 Setup has been written carefully and reviewed, but it has not been run by many
 people yet. Something will be wrong. Tell me where it breaks rather than working
-around it — a confusing question, a step that did nothing, a place you weren't
+around it â€” a confusing question, a step that did nothing, a place you weren't
 sure what it wanted. That is more useful than a bug report about the code.
 
 Two known rough edges:
@@ -255,14 +255,14 @@ install it and start asking family questions first, it will not know anything.
 
 **The desktop install path is less tested than the terminal one.** If the plugin
 browser will not add the marketplace, ask whoever sent you this for the
-packaged `.plugin` file instead — it installs with a click and needs no
+packaged `.plugin` file instead â€” it installs with a click and needs no
 terminal.
 
 ---
 
 ## Credit
 
-The idea is **Sam Dolgin's** — friend, neighbor, and fellow dad, who worked out
+The idea is **Sam Dolgin's** â€” friend, neighbor, and fellow dad, who worked out
 that the hard part of parenting logistics is not doing the thing, it is knowing
 about the thing early enough for doing it to be cheap.
 
@@ -272,20 +272,20 @@ Everything here is an implementation of that observation. Thanks, Sam.
 
 ## A note on the name
 
-"Dadmin" is the unglamorous administrative half of parenting — the forms, the
+"Dadmin" is the unglamorous administrative half of parenting â€” the forms, the
 deadlines, the registration windows, the appointment nobody booked. The name is
 the job description.
 
 It is also pointed. The research on cognitive labor is fairly consistent: in
-most households the work of *noticing* — that the form is due Friday, that the
-shoes no longer fit, that camp registration opens Tuesday and closes Thursday —
+most households the work of *noticing* â€” that the form is due Friday, that the
+shoes no longer fit, that camp registration opens Tuesday and closes Thursday â€”
 falls to mothers. It is invisible precisely because doing it well means nothing
 goes wrong, so it only ever becomes visible when it fails. That is a bad deal,
 and it is usually not a deal anyone agreed to out loud.
 
 This was built by a dad who was not carrying his half of it. A tool does not
 redistribute anything by itself; people do. What it can do is make the noticing
-legible — and the noticing is the hardest part to hand over, because you cannot
+legible â€” and the noticing is the hardest part to hand over, because you cannot
 share out a job nobody has written down.
 
 It is not named after, affiliated with, or derived from any film, character or
@@ -296,7 +296,7 @@ brand.
 ## If it saves you something
 
 This is free, MIT, and yours to fork. But the whole premise is that noticing
-early is cheaper than noticing late — so if Dadmin catches one camp registration
+early is cheaper than noticing late â€” so if Dadmin catches one camp registration
 before it closes, or one set of flights before the fare climbs four hundred
 dollars, it has already paid for several years of itself. If you are feeling
 flush with money you did not have to spend, there is a Ko-fi link below. Tips go
@@ -306,7 +306,7 @@ this one did: nobody was tracking the window.
 If it caught nothing, you owe me nothing. Seems fair.
 
 <p align="center">
-  <a href="https://ko-fi.com/W7W7H4VS6"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a>
+  <a href="https://ko-fi.com/cj48744"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a>
 </p>
 
 More tools at [github.com/CR8-OS](https://github.com/CR8-OS).
