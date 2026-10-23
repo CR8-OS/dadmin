@@ -12,7 +12,7 @@
  * Usage: node scripts/selftest.mjs
  */
 
-import { mondayOf, weekTag, fitnessFailures, weekMismatch, contentStamp } from './lib/page.mjs';
+import { mondayOf, weekTag, fitnessFailures, resolveArchiveWeek, contentStamp } from './lib/page.mjs';
 import { countMojibake, fileUrl, parseArgs } from './lib/paths.mjs';
 
 let passed = 0;
@@ -29,8 +29,12 @@ function truthy(name, value) {
   else { failed++; console.log(`  FAIL  ${name} (expected truthy, got ${JSON.stringify(value)})`); }
 }
 
-console.log('\nweek maths');
-// Sunday must roll BACK six days. Getting this wrong files Sunday under next week.
+console.log('\nweek maths (ISO week membership)');
+// mondayOf() answers "which Monday-to-Sunday week does this date sit in", so a
+// Sunday belongs to the week that started six days earlier. That is correct
+// here and is NOT the archive key - see resolveArchiveWeek below. These tests
+// used to be the only week tests, and they asserted this rollback as the right
+// way to file a Sunday brief. It was not.
 check('Monday of a Monday',    weekTag(new Date('2026-09-14T12:00:00')), '2026-09-14');
 check('Monday of a Tuesday',   weekTag(new Date('2026-09-15T12:00:00')), '2026-09-14');
 check('Monday of a Saturday',  weekTag(new Date('2026-09-19T12:00:00')), '2026-09-14');
@@ -45,14 +49,43 @@ truthy('missing doctype is caught',  fitnessFailures('<meta charset="utf-8">').s
 truthy('missing charset is caught',  fitnessFailures('<!DOCTYPE html><h1>x</h1>').some((f) => /charset/.test(f)));
 truthy('mojibake is caught',         fitnessFailures(good + 'Ã©lodie').some((f) => /mojibake/.test(f)));
 
-console.log('\nweek mismatch guard must FIRE on a stale page');
-const page = '<h1>Week of September 14</h1>';
-check('same week passes', weekMismatch(page, '2026-09-14', 2026), null);
-truthy('a week later is caught', weekMismatch(page, '2026-09-21', 2026) !== null);
-truthy('a week earlier is caught', weekMismatch(page, '2026-09-07', 2026) !== null);
-truthy('the message names both weeks', /September 14.*2026-09-21/s.test(weekMismatch(page, '2026-09-21', 2026).message));
-// The bug that made the first version useless: +/-6 days always passed.
-truthy('six days out is still caught (the old tolerance bug)', weekMismatch(page, '2026-09-21', 2026) !== null);
+console.log('\narchive week comes from the page, and stale pages are refused');
+const h1 = (s) => `<h1>Week of ${s}</h1>`;
+const at = (s) => new Date(s);
+
+// THE REGRESSION. 2026-10-18 is a Sunday. The brief built that morning covers
+// the week starting Monday the 19th and must file there. The old code keyed it
+// to the 12th and then refused it, on every Sunday, forever.
+check('Sunday build for the coming week files under the coming week',
+  resolveArchiveWeek(h1('October 19'), at('2026-10-18T08:00:00')).tag, '2026-10-19');
+
+check('Sunday may still file the week that is ending',
+  resolveArchiveWeek(h1('October 12'), at('2026-10-18T08:00:00')).tag, '2026-10-12');
+
+// The real Oct 9 build: a Friday, building next week's page ahead.
+check('Friday build-ahead files under next week',
+  resolveArchiveWeek(h1('October 12'), at('2026-10-09T12:00:00')).tag, '2026-10-12');
+
+truthy('a page from weeks ago is refused as stale',
+  /already passed/.test(resolveArchiveWeek(h1('September 14'), at('2026-10-22T12:00:00')).error || ''));
+truthy("last week's page is refused on a Thursday",
+  /already passed/.test(resolveArchiveWeek(h1('October 12'), at('2026-10-22T12:00:00')).error || ''));
+truthy('a page more than a week ahead is refused',
+  /more than a week ahead/.test(resolveArchiveWeek(h1('November 16'), at('2026-10-22T12:00:00')).error || ''));
+
+// The heading has no year. Building "Week of January 4" on New Year's Eve must
+// land in the new year, not eleven months in the past.
+check('year rolls over across New Year',
+  resolveArchiveWeek(h1('January 4'), at('2026-12-31T12:00:00')).tag, '2027-01-04');
+
+check('--week-of that agrees with the page is accepted',
+  resolveArchiveWeek(h1('October 19'), at('2026-10-18T08:00:00'), '2026-10-19').tag, '2026-10-19');
+truthy('--week-of that disagrees with the page is refused',
+  /disagrees with the page/.test(resolveArchiveWeek(h1('October 19'), at('2026-10-18T08:00:00'), '2026-10-12').error || ''));
+
+const noHeading = resolveArchiveWeek('<p>no heading</p>', at('2026-10-22T12:00:00'));
+check('a page with no heading falls back to the run week', noHeading.tag, '2026-10-19');
+truthy('...and says so rather than filing silently', /no "Week of/.test(noHeading.warning || ''));
 
 console.log('\nencoding');
 check('clean text has no mojibake', countMojibake('Elodie - Apero'), 0);

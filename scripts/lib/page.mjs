@@ -62,32 +62,75 @@ export function fitnessFailures(html) {
 }
 
 /**
- * The archive filename comes from the RUN DATE; the content comes from the
- * page. If nothing checks they agree, running this in a later week files
- * stale content under a new week's name - a false record, which is worse than
- * a missing one.
+ * Which week does this page belong to, and is it safe to file it there?
  *
- * Compared against the <h1>, which names the week exactly. An earlier version
- * compared day numbers with a +/-6 day tolerance and could never fire, because
- * a week is seven days.
+ * THE PAGE DECLARES ITS OWN WEEK. The <h1> ("Week of October 19") is the
+ * archive key - not the run date.
+ *
+ * An earlier version took the key from the run date via mondayOf(), which rolls
+ * a Sunday BACK to the previous Monday. That is correct ISO-week membership and
+ * wrong for a brief: the brief is built on Sunday for the week that starts
+ * tomorrow, so every legitimate Sunday publish was keyed to the week that was
+ * ending, and the mismatch guard then refused it. The self-test asserted the
+ * broken behavior as correct. The 2026-10-18 scheduled run found it by reading
+ * the code, which is a fair summary of how much the test was worth.
+ *
+ * What the run date IS good for is catching a stale page. A page may be filed
+ * when its week is the current week or the next one. That allows building ahead
+ * on a Friday or a Sunday, and refuses a page left over from weeks ago - the
+ * false-record failure this guard exists for. A record filed under the wrong
+ * week is worse than a missing one, because it reads as true.
+ *
+ * Returns { tag, warning? } on success, { error } on refusal.
  */
-export function weekMismatch(html, targetTag, year) {
+export function resolveArchiveWeek(html, now, explicitTag = null) {
+  const thisWeek = weekTag(now);
+  const nextMonday = mondayOf(now);
+  nextMonday.setDate(nextMonday.getDate() + 7);
+  const nextWeek = weekTag(nextMonday);
+
   const m = html.match(/<h1>\s*Week of\s+([A-Za-z]+)\s+(\d{1,2})\s*<\/h1>/);
-  if (!m) return null;
+  if (!m) {
+    return {
+      tag: explicitTag || thisWeek,
+      warning:
+        `Page has no "Week of ..." heading, so it cannot say which week it is. ` +
+        `Filing by ${explicitTag ? '--week-of' : 'run date'} as ${explicitTag || thisWeek}.`,
+    };
+  }
 
-  const parsed = new Date(`${m[1]} ${m[2]}, ${year} 12:00:00`);
-  if (Number.isNaN(parsed.getTime())) return null;
+  // The heading carries no year. Choose the year that puts the date nearest to
+  // now, so "Week of January 4" built on December 31 lands in the new year
+  // rather than eleven months in the past.
+  let best = null;
+  for (const y of [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1]) {
+    const d = new Date(`${m[1]} ${m[2]}, ${y} 12:00:00`);
+    if (Number.isNaN(d.getTime())) continue;
+    if (!best || Math.abs(d - now) < Math.abs(best - now)) best = d;
+  }
+  if (!best) return { error: `Could not read a date from the page heading "Week of ${m[1]} ${m[2]}".` };
 
-  const pageTag = weekTag(parsed);
-  if (pageTag === targetTag) return null;
+  const pageTag = weekTag(best);
+  const title = `"Week of ${m[1]} ${m[2]}"`;
 
-  return {
-    pageTitle: `${m[1]} ${m[2]}`,
-    pageTag,
-    targetTag,
-    message:
-      `Page is titled "Week of ${m[1]} ${m[2]}" (${pageTag}) but this run would file it as ` +
-      `${targetTag}. Rebuild the content for this week, or pass --week-of ${pageTag} to ` +
-      `archive it under its own week.`,
-  };
+  if (explicitTag && explicitTag !== pageTag) {
+    return {
+      error:
+        `--week-of ${explicitTag} disagrees with the page, which is titled ${title} (${pageTag}). ` +
+        `Fix whichever is wrong; do not file a page under a week it does not describe.`,
+    };
+  }
+
+  if (pageTag !== thisWeek && pageTag !== nextWeek) {
+    const stale = pageTag < thisWeek;
+    return {
+      error: stale
+        ? `Page is titled ${title} (${pageTag}), which has already passed - this week is ` +
+          `${thisWeek}. Refusing to file stale content as current. Rebuild the page from sources.`
+        : `Page is titled ${title} (${pageTag}), more than a week ahead of ${thisWeek}. ` +
+          `Check the heading before filing.`,
+    };
+  }
+
+  return { tag: pageTag };
 }

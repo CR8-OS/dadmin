@@ -19,20 +19,39 @@
  *   node scripts/publish-week-ahead.mjs                     # design-only change
  *   node scripts/publish-week-ahead.mjs --stamp-now         # content was rebuilt
  *   node scripts/publish-week-ahead.mjs --from-draft <file> # promote an edited draft first
- *   node scripts/publish-week-ahead.mjs --week-of 2026-09-14
+ *
+ * The archive week comes from the page's own "Week of ..." heading, so a Sunday
+ * build for the coming week files under the coming week with no flags needed.
+ * --week-of is only for a page with no heading; --now only for tests.
  */
 
 import { existsSync, copyFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { getPaths, assertPaths, readText, writeText, countMojibake, parseArgs, APP_TITLE } from './lib/paths.mjs';
-import { weekTag, contentStamp, fitnessFailures, weekMismatch } from './lib/page.mjs';
+import { weekTag, contentStamp, fitnessFailures, resolveArchiveWeek } from './lib/page.mjs';
 import { renderPdf } from './lib/render.mjs';
 
 const args = parseArgs();
-const when = args['week-of'] ? new Date(`${args['week-of']}T12:00:00`) : new Date();
-if (Number.isNaN(when.getTime())) {
-  console.error(`Could not parse --week-of "${args['week-of']}". Use YYYY-MM-DD.`);
+
+// The clock used for the staleness check. --now exists only so the week logic
+// can be exercised for a chosen day in tests. It never reaches the "Updated"
+// stamp, which always uses the real time.
+const now = args.now ? new Date(args.now) : new Date();
+if (Number.isNaN(now.getTime())) {
+  console.error(`Could not parse --now "${args.now}".`);
   process.exit(1);
+}
+
+// --week-of is optional and only needed when the page has no "Week of" heading.
+// Normally the page names its own week and that is what gets filed.
+let explicitTag = null;
+if (args['week-of']) {
+  const d = new Date(`${args['week-of']}T12:00:00`);
+  if (Number.isNaN(d.getTime())) {
+    console.error(`Could not parse --week-of "${args['week-of']}". Use YYYY-MM-DD.`);
+    process.exit(1);
+  }
+  explicitTag = weekTag(d);
 }
 
 try {
@@ -72,16 +91,19 @@ try {
     throw new Error(`Page is not fit to publish:\n  - ${problems.join('\n  - ')}`);
   }
 
-  const tag = weekTag(when);
-
-  const mismatch = weekMismatch(doc, tag, when.getFullYear());
-  if (mismatch) throw new Error(mismatch.message);
+  const week = resolveArchiveWeek(doc, now, explicitTag);
+  if (week.error) throw new Error(week.error);
+  if (week.warning) console.warn(week.warning);
+  const tag = week.tag;
 
   let stamp = contentStamp(doc);
   if (args['stamp-now']) {
+    // Always the real wall clock - never --now, never --week-of. An earlier
+    // version stamped with the --week-of date at noon, so passing it made the
+    // page claim an update that never happened at that time.
     const label =
       'Updated ' +
-      when.toLocaleString('en-US', {
+      new Date().toLocaleString('en-US', {
         weekday: 'short', month: 'short', day: 'numeric',
         hour: 'numeric', minute: '2-digit',
       });
