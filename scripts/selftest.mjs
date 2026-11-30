@@ -15,6 +15,8 @@
 import fs from 'fs';
 import { mondayOf, weekTag, fitnessFailures, resolveArchiveWeek, contentStamp } from './lib/page.mjs';
 import { countMojibake, fileUrl, parseArgs } from './lib/paths.mjs';
+import { parseArchive, injectNav, validateHorizon, packRows, weekBuckets } from './lib/site.mjs';
+import { renderAhead, renderArchive } from './lib/site-pages.mjs';
 
 let passed = 0;
 let failed = 0;
@@ -113,6 +115,48 @@ check('a deliberate rule is not', loneBox('/* ══════ */'), 0);
     .map(f => [f, fs.readFileSync(new URL('../reference/' + f, import.meta.url), 'utf8')]);
   truthy('found the reference docs', docs.length > 3);
   for (const [f, s] of docs) check(`reference/${f} has no damaged dashes`, loneBox(s), 0);
+}
+
+console.log('\nsite: archive, view bar, horizon');
+check('archive keeps dated weeks, pairs pdf+html, newest first, skips (current)',
+  parseArchive(['Week Ahead 2026-09-14.pdf', 'Week Ahead (current).pdf', 'Week Ahead 2026-11-30.html', 'Week Ahead 2026-11-30.pdf', 'notes.txt', 'Week Ahead 2026-13-45.pdf']),
+  [{ tag: '2026-11-30', pdf: 'Week Ahead 2026-11-30.pdf', html: 'Week Ahead 2026-11-30.html' }, { tag: '2026-09-14', pdf: 'Week Ahead 2026-09-14.pdf', html: null }]);
+{
+  // The real page has no <body> tag but mentions one in a comment; the bar must not land inside the comment.
+  const art = '<!DOCTYPE html>\n<!-- quirks mode, where <table> does not inherit from <body>. -->\n<html lang="en">\n<style>a{}</style>\n<div class="wrap">X</div>';
+  const out = injectNav(art, 'week', 0);
+  truthy('view bar is not hidden inside a comment', out.indexOf('<nav class="dn"') > out.indexOf('-->'));
+  truthy('view bar comes right after the styles, before content', out.indexOf('<nav class="dn"') < out.indexOf('<div class="wrap">') && out.indexOf('<nav class="dn"') > out.indexOf('a{}'));
+  const doc = '<html><head><title>t</title></head><body class="x"><p>hi</p></body></html>';
+  const o2 = injectNav(doc, 'archive', 2, 'Archived week');
+  truthy('with a real body, the bar opens the body', o2.includes('<body class="x"><nav class="dn"'));
+  truthy('with a head, its style goes in the head', o2.indexOf('dadmin-nav') < o2.indexOf('</head>'));
+  truthy('archived pages link two levels up', o2.includes('href="../../ahead/"'));
+  truthy('the current view is marked', /href="\.\.\/\.\.\/weeks\/" aria-current="page"/.test(o2));
+}
+{
+  const today = '2026-11-30';
+  const v = validateHorizon({ from: '2026-11-30', to: '2027-05-31', items: [
+    { lane: 'school', title: 'Winter break', start: '2026-12-21', end: '2027-01-01', kind: 'closure' },
+    { lane: 'pets', title: 'x', start: '2026-12-01' },
+    { lane: 'travel', title: 'Backwards', start: '2027-01-05', end: '2027-01-02' },
+    { lane: 'family', title: 'Too far', start: '2027-09-01' },
+    { lane: 'deadlines', title: '', start: '2026-12-02' },
+    { lane: 'appointments', title: 'Dentist', start: '2026-12-03' },
+  ] }, { today });
+  check('horizon keeps only drawable items', v.items.map(i => i.title), ['Dentist', 'Winter break']);
+  check('horizon reports each dropped item', v.errors.length, 4);
+  truthy('an unknown lane is named in the error', v.errors.some(e => e.includes('"pets"')));
+  check('no items array is an error, not a crash', validateHorizon({}, { today }).errors, ['horizon.json has no items array']);
+  const p = packRows([{ start: '2026-12-01', end: '2026-12-10' }, { start: '2026-12-05', end: '2026-12-06' }, { start: '2027-02-01', end: '2027-02-01' }]);
+  check('overlapping items stack, distant ones reuse a row', [p.rows, p.items.map(i => i.row)], [2, [0, 1, 0]]);
+  check('single-day items close together do not collide', packRows([{ start: '2026-12-01', end: '2026-12-01' }, { start: '2026-12-04', end: '2026-12-04' }]).rows, 2);
+  const wb = weekBuckets('2026-12-02', '2026-12-20', [{ start: '2026-12-06', end: '2026-12-08', title: 'span' }]);
+  check('weeks start on the Monday before the range', wb.map(w => w.monday), ['2026-11-30', '2026-12-07', '2026-12-14']);
+  check('an item crossing a week boundary shows in both weeks', wb.map(w => w.items.length), [1, 1, 0]);
+  const html = renderAhead(validateHorizon({ items: [{ lane: 'family', title: '<img src=x onerror=alert(1)>', start: '2026-12-05' }] }, { today }), { today });
+  truthy('titles are escaped on the Ahead page', !html.includes('<img src=x') && html.includes('&lt;img src=x'));
+  truthy('the archive marks this week', renderArchive([{ tag: '2026-11-30', html: 'Week Ahead 2026-11-30.html', pdf: null, stamp: 'Updated Mon Nov 30' }], { currentTag: '2026-11-30' }).includes('This week'));
 }
 
 console.log(`\n${passed} passed, ${failed} failed\n`);
