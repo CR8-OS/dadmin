@@ -18,9 +18,14 @@ export function stampOf(d) {
 // Group folders were first made by hand ("whatsapp- first grade 2026-27"); a chat's header name may differ in
 // case, spacing, punctuation or emoji. Match on letters and digits only, ignoring a leading "whatsapp".
 export const groupKey = (s) => String(s).toLowerCase().replace(/^\s*whatsapp\s*[-_ ]*\s*/, '').normalize('NFKD').replace(/[^a-z0-9]+/g, '');
+// Exact key first. Otherwise a folder whose key is contained in the chat's key, or the reverse ("whatsapp-family"
+// for the chat "Jammet Family"), but only when exactly one folder fits: two candidates means no guess.
 export function matchGroupFolder(chat, folders) {
   const k = groupKey(chat);
-  return folders.find(f => groupKey(f) === k) || null;
+  const exact = folders.find(f => groupKey(f) === k);
+  if (exact) return exact;
+  const near = folders.filter(f => { const fk = groupKey(f); return fk.length >= 4 && k.length >= 4 && (k.includes(fk) || fk.includes(k)); });
+  return near.length === 1 ? near[0] : null;
 }
 export const safeFolder = (s) => String(s).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/[. ]+$/, '').trim().slice(0, 80) || 'chat';
 

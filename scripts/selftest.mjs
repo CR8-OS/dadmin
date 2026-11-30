@@ -186,6 +186,8 @@ console.log('\nwhatsapp exports: naming, matching, unzipping, filing');
   const folders = ['whatsapp- first grade 2026-27', 'whatsapp-family', 'archive-2025'];
   check('a chat finds its hand-made folder despite case, emoji and prefix', [matchGroupFolder('First Grade 2026-27 🍎', folders), matchGroupFolder('Family', folders)], ['whatsapp- first grade 2026-27', 'whatsapp-family']);
   check('a new chat matches nothing', matchGroupFolder('Soccer parents', folders), null);
+  check('a fuller chat name finds the one folder it contains', matchGroupFolder('Jammet Family', folders), 'whatsapp-family');
+  check('two folders that could fit means no guess', matchGroupFolder('Jammet Family', [...folders, 'jammet']), null);
 
   // Build a real zip in memory: one deflated .txt, one stored .md, with a data-descriptor-style local header.
   const zipOf = (files) => {
