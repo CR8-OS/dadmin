@@ -12,6 +12,7 @@
  * Usage: node scripts/selftest.mjs
  */
 
+import fs from 'fs';
 import { mondayOf, weekTag, fitnessFailures, resolveArchiveWeek, contentStamp } from './lib/page.mjs';
 import { countMojibake, fileUrl, parseArgs } from './lib/paths.mjs';
 
@@ -99,6 +100,20 @@ check('parses flags', parseArgs(['--stamp-now', '--week-of', '2026-09-14']), { _
 
 console.log('\nfile urls are platform-correct');
 truthy('file url has a scheme', fileUrl('.').startsWith('file:///'));
+
+console.log('\nthe docs Claude copies from are clean');
+// 2.1.0's encoding repair turned the spec's em dashes into a lone box character (U+2550), and the composed page
+// inherited hundreds of them. Runs of box characters are deliberate rules in CSS comments; a single one sitting
+// between ordinary characters is a damaged dash.
+const loneBox = (s) => (s.match(/[^═─]═[^═─]/g) || []).length;
+check('a damaged dash is detected', loneBox('urgent ═ the urgency'), 1);
+check('a deliberate rule is not', loneBox('/* ══════ */'), 0);
+{
+  const docs = fs.readdirSync(new URL('../reference/', import.meta.url)).filter(f => f.endsWith('.md'))
+    .map(f => [f, fs.readFileSync(new URL('../reference/' + f, import.meta.url), 'utf8')]);
+  truthy('found the reference docs', docs.length > 3);
+  for (const [f, s] of docs) check(`reference/${f} has no damaged dashes`, loneBox(s), 0);
+}
 
 console.log(`\n${passed} passed, ${failed} failed\n`);
 process.exit(failed === 0 ? 0 : 1);

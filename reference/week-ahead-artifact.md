@@ -3,7 +3,7 @@
 The visual output of the weekly brief. A published page showing the coming week
 as a grid, with what needs doing before it costs something.
 
-Built when config has `artifact: yes`. Skip it entirely when `artifact: no` ═
+Built when config has `artifact: yes`. Skip it entirely when `artifact: no` —
 the chat brief is the whole deliverable then.
 
 ## Who it is for
@@ -30,7 +30,7 @@ delay is expensive. If it is empty, the week is calm and the grid leads.
 and half days, appointments, activities, parties, travel, and anything due that
 day. Category is carried by color and repeated in text, never by color alone.
 
-Mark today. Mark closures loudly ═ a school closure is a childcare problem, and
+Mark today. Mark closures loudly — a school closure is a childcare problem, and
 it is the single most common thing to notice too late.
 
 **3. Due this week.** Forms, RSVPs, sign-ups, payments. Checkbox-shaped, because
@@ -133,7 +133,7 @@ Three rules for that manifest:
 
 **Flag by category, not by vibe.** Anything medical beyond "Appointment", any
 third party's name, any address, anything financial, anything about a sibling or
-another family's child. List it even when it seems obviously fine ═ the parent
+another family's child. List it even when it seems obviously fine — the parent
 is the one who knows who will see the link.
 
 **Say what the page does not show**, so nothing is a surprise later. If therapy
@@ -145,7 +145,7 @@ withheld cannot correct it.
 change that one entry and publish. Do not rebuild the page or re-ask the other
 questions.
 
-**Skip the gate only when the parent has said to** ═ "just publish it", "stop
+**Skip the gate only when the parent has said to** — "just publish it", "stop
 asking me every week". Record that in config as `artifact_review: no` and
 respect it. Some people want the gate once and never again; some want it every
 time. Neither is wrong.
@@ -256,7 +256,7 @@ The page carries print styles that keep it **portrait** but wrap the week to
 **two rows of four days** rather than seven columns across. Seven columns on
 portrait letter is about an inch each, which nothing readable fits into; four
 gives each day close to two inches and still reads left-to-right as a week.
-Nothing splits across a page break. Keep that rule if you rework the CSS ═
+Nothing splits across a page break. Keep that rule if you rework the CSS —
 reverting to a flat seven-column grid in print is the obvious change and it
 makes the printout worse.
 
@@ -274,7 +274,7 @@ phone shortcut all keep working, and "the agenda" is unambiguous.
 
 The history is not lost: cloud storage keeps prior versions of an overwritten
 file. **Say once that version history is where old weeks live**, and note that
-most providers age those out ═ Google Drive keeps them for around 30 days unless
+most providers age those out — Google Drive keeps them for around 30 days unless
 a version is explicitly marked to keep. If a household wants a durable archive,
 that is a deliberate choice to make, not a default to assume.
 
@@ -287,7 +287,7 @@ hunting.
 ## Design
 
 A schedule, not a dashboard. It is closer to a wall calendar than to an
-analytics page, and it should feel ordered and quiet rather than urgent ═ the
+analytics page, and it should feel ordered and quiet rather than urgent — the
 urgency lives in one block at the top, and everything below it is just the week.
 
 **Legibility is the functional requirement, not a preference.** This is read in
@@ -296,9 +296,9 @@ did not ask for it. Every rule below follows from that.
 
 ### One typeface
 
-**Atkinson Hyperlegible Next**, variable 300═800, from Google Fonts. It is drawn
-by the Braille Institute specifically to keep similar characters apart ═ `1`/`l`,
-`0`/`O`, `rn`/`m` ═ at small sizes and low contrast. On a page that is mostly
+**Atkinson Hyperlegible Next**, variable 300–800, from Google Fonts. It is drawn
+by the Braille Institute specifically to keep similar characters apart — `1`/`l`,
+`0`/`O`, `rn`/`m` — at small sizes and low contrast. On a page that is mostly
 dates, times and room numbers, that is the whole job.
 
 One family, with weight doing the work a second family would otherwise do.
@@ -310,14 +310,14 @@ legibility, which is the one thing it cannot afford.
 ```
 11px  category labels, section headings, uppercase meta
 13px  times, sources, deadlines, the consequence line
-15px  body ═ event text, checklist items, memo prose
+15px  body — event text, checklist items, memo prose
 17px  emphasised events, the action line in Act now
 22px  day numbers
 clamp(30px, 6vw, 42px)  the masthead
 ```
 
 **Nothing below 11px, ever.** The version this replaced ran to eleven sizes and
-bottomed out at 9.6px ═ not readable on a phone at arm's length, and used for
+bottomed out at 9.6px — not readable on a phone at arm's length, and used for
 exactly the labels that carry category.
 
 ### Colour does two things
@@ -326,7 +326,7 @@ Not six. Earlier revisions gave every event a saturated left border in one of
 six category hues, which turned the grid into chrome and left nothing for
 genuine signal to stand out against.
 
-- **One accent** ═ used for today, for live deadlines, and for a closed school.
+- **One accent** — used for today, for live deadlines, and for a closed school.
   That last is loud on purpose: a closure is a childcare problem, and it is the
   single most common thing to notice too late.
 - **Category gets a 5px dot beside its word.** The dot survives for scanning;
@@ -337,14 +337,14 @@ Everything else is ink on paper.
 
 ### The rest
 
-- **Grid**: seven columns on desktop, a stacked list on mobile ═ which is how it
+- **Grid**: seven columns on desktop, a stacked list on mobile — which is how it
   is actually read on a phone. Let day height follow content; do not stretch
   empty days to match a busy one.
 - **Today** gets the accent on its number and a rule across the top of its
   column. Past days in the current week stay visible but recede.
 - **Whitespace before rules.** Where a border and more spacing would both work,
   use the spacing.
-- **Cap measure.** Prose stops around 62═78ch; the Act now list is capped so a
+- **Cap measure.** Prose stops around 62–78ch; the Act now list is capped so a
   deadline stays beside the action it belongs to instead of drifting to the far
   edge of a wide screen.
 - **Tabular numerals** for every date and time.
@@ -354,7 +354,7 @@ Everything else is ink on paper.
 ### What minimalism does not mean here
 
 It does not mean less information. Every entry still carries its source, its
-uncertainty, and what waiting costs ═ the content rules above are unchanged. The
+uncertainty, and what waiting costs — the content rules above are unchanged. The
 reduction is in typefaces, type sizes, colours and borders, not in what the page
 tells you. Quiet and complete is the target. Quiet because it left things out is
 a failure at the page's actual job.
