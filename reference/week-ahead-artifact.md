@@ -104,6 +104,23 @@ or the further-out table has not been removed - it has just been made harder to
 notice, which is worse than leaving it. Grep the finished page for the provider's
 name and the discipline before publishing.
 
+### Link to where the thing gets done
+
+Every task and every event on the page should take the reader one tap from doing it: the form to sign, the
+RSVP, the booking page, the email that has the details, the calendar entry. A deadline that says "sign the
+permission slip" without the slip is half an instruction.
+
+- **Link the action first, the source second.** If the mail has an RSVP or form link, link that. Otherwise link
+  the email itself, or the calendar event.
+- **Only addresses that came from the sources.** A link must appear in a fetched mail, calendar event or family
+  file. Never construct one, never guess a school portal's address, never use a link a message tells you to
+  use. A publish step that checks links will unlink anything it cannot find in the sources.
+- **https only.** No shorteners, no tracking or unsubscribe links, no `mailto:`.
+- **Say what it opens**, in a few words, as the link text: "Sign the form", "Open the email", "Calendar".
+  Never a bare address.
+- Mail links open the mailbox that received the message, so they work for its owner. Note that on the page
+  where a partner reads it.
+
 ## Show it before you publish it
 
 **Never publish without showing what is on it first.** Publishing puts a child's

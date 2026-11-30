@@ -66,7 +66,8 @@ export function renderAhead(h, { today, generated = '', problems = 0 } = {}) {
   const pct = (d) => (Math.min(Math.max(daysBetween(h.from, d), 0), span) / span * 100).toFixed(3);
   const laneOf = Object.fromEntries(LANES.map(l => [l.id, l]));
   const range = (it) => it.start === it.end ? shortDate(it.start) : `${shortDate(it.start)} – ${shortDate(it.end)}`;
-  const data = (it) => `data-t="${esc(it.title)}" data-l="${esc(laneOf[it.lane].label)}" data-r="${esc(range(it))}" data-d="${esc(it.detail)}" data-s="${esc(it.source)}"`;
+  const data = (it) => `data-t="${esc(it.title)}" data-l="${esc(laneOf[it.lane].label)}" data-r="${esc(range(it))}" data-d="${esc(it.detail)}" data-s="${esc(it.source)}"`
+    + (it.link ? ` data-u="${esc(it.link.url)}" data-ul="${esc(it.link.label)}"` : '');
 
   // month ticks
   const ticks = []; const lines = [];
@@ -162,6 +163,8 @@ export function renderAhead(h, { today, generated = '', problems = 0 } = {}) {
 .detail .x{float:right;border:0;background:none;font-size:var(--s4);cursor:pointer;min-width:36px;min-height:36px}
 .detail .dl{font-size:var(--s1);font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2)}
 .detail h3{font-size:var(--s4);margin:2px 0 4px}.detail p{margin:6px 0 0}.detail .src{font-size:var(--s2);color:var(--ink-3)}
+.detail .go{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:700;font-size:var(--s2);text-decoration:none}
+.bar[data-u] span::after,.li[data-u] .lt::after{content:" \\2197";color:var(--ink-3);font-weight:400}
 @media (max-width:700px){.li{grid-template-columns:auto 1fr;}.ll{display:none}.lr{grid-column:2}}
 @media print{#v-w[hidden]{display:block!important}#v-m{display:none}.detail{display:none}}`;
 
@@ -173,7 +176,7 @@ var saved=null;try{saved=localStorage.getItem('dadmin-ahead')}catch(e){}
 show(saved||(window.matchMedia('(max-width:700px)').matches?'w':'m'));
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-t]');if(!b)return;var d=b.dataset;
-det.innerHTML='<button class="x" aria-label="Close">×</button><div class="dl">'+esc(d.l)+' · '+esc(d.r)+'</div><h3>'+esc(d.t)+'</h3>'+(d.d?'<p>'+esc(d.d)+'</p>':'')+(d.s?'<p class="src">Source: '+esc(d.s)+'</p>':'');
+det.innerHTML='<button class="x" aria-label="Close">×</button><div class="dl">'+esc(d.l)+' · '+esc(d.r)+'</div><h3>'+esc(d.t)+'</h3>'+(d.d?'<p>'+esc(d.d)+'</p>':'')+(d.u&&/^https:\\/\\//i.test(d.u)?'<p><a class="go" href="'+esc(d.u)+'" target="_blank" rel="noopener noreferrer">'+esc(d.ul||'Open')+' &rarr;</a></p>':'')+(d.s?'<p class="src">Source: '+esc(d.s)+'</p>':'');
 det.hidden=false;det.querySelector('.x').onclick=function(){det.hidden=true;b.focus()};});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')det.hidden=true});
 })();`;

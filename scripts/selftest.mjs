@@ -159,6 +159,16 @@ check('archive keeps dated weeks, pairs pdf+html, newest first, skips (current)'
   check('an item crossing a week boundary shows in both weeks', wb.map(w => w.items.length), [1, 1, 0]);
   const html = renderAhead(validateHorizon({ items: [{ lane: 'family', title: '<img src=x onerror=alert(1)>', start: '2026-12-05' }] }, { today }), { today });
   truthy('titles are escaped on the Ahead page', !html.includes('<img src=x') && html.includes('&lt;img src=x'));
+  const lk = validateHorizon({ items: [
+    { lane: 'school', title: 'Form', start: '2026-12-02', link: { url: 'https://forms.example.org/a?x=1&y=2', label: 'Sign the form' } },
+    { lane: 'school', title: 'Bad link', start: '2026-12-03', link: { url: 'javascript:alert(1)' } },
+    { lane: 'school', title: 'Bare', start: '2026-12-04', link: 'https://example.org/b' },
+    { lane: 'school', title: 'Quote in address', start: '2026-12-05', link: 'https://example.org/"onmouseover="x' },
+  ] }, { today });
+  check('an https link is kept with its label; a bare url gets "Open"', lk.items.map(i => i.link && i.link.label), ['Sign the form', null, 'Open', null]);
+  check('non-https and quote-bearing addresses are dropped with a reason, items kept', [lk.items.length, lk.errors.filter(e => e.includes('link dropped')).length], [4, 2]);
+  const lh = renderAhead(lk, { today });
+  truthy('link addresses are escaped into the page', lh.includes('data-u="https://forms.example.org/a?x=1&amp;y=2"') && !lh.includes('javascript:alert') && !lh.includes('onmouseover'));
   truthy('the archive marks this week', renderArchive([{ tag: '2026-11-30', html: 'Week Ahead 2026-11-30.html', pdf: null, stamp: 'Updated Mon Nov 30' }], { currentTag: '2026-11-30' }).includes('This week'));
 }
 

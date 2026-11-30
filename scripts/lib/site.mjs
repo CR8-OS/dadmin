@@ -98,10 +98,19 @@ export function validateHorizon(h, { today }) {
     const end = it.end == null ? it.start : it.end;
     if (!DATE.test(end) || isNaN(day(end)) || end < it.start) return errors.push(`${where}: bad end date`);
     if (end < from || it.start > to) return errors.push(`${where}: outside ${from}..${to}`);
+    // link: {url, label} or a bare url string. https only; anything else is dropped with a reason, the item kept.
+    let link = null;
+    if (it.link != null) {
+      const url = typeof it.link === 'string' ? it.link : it.link?.url;
+      if (typeof url === 'string' && /^https:\/\/[^\s<>"']+$/i.test(url)) {
+        const label = typeof it.link === 'object' && typeof it.link.label === 'string' && it.link.label.trim() ? it.link.label.trim().slice(0, 40) : 'Open';
+        link = { url, label };
+      } else errors.push(`${where}: link dropped (not an https address)`);
+    }
     items.push({
       lane: it.lane, kind: it.kind || 'event', title: it.title.trim().slice(0, 90),
       start: it.start, end, detail: typeof it.detail === 'string' ? it.detail.trim().slice(0, 400) : '',
-      source: typeof it.source === 'string' ? it.source.trim().slice(0, 80) : '',
+      source: typeof it.source === 'string' ? it.source.trim().slice(0, 80) : '', link,
     });
   });
   items.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));

@@ -24,7 +24,8 @@ things that need a decision, a booking, coverage, or a heads-up.
     { "lane": "school", "kind": "closure", "title": "Winter break, school closed",
       "start": "2026-12-21", "end": "2027-01-01",
       "detail": "Two weeks with no school. Coverage plan needed for Dec 21-24.",
-      "source": "school calendar" }
+      "source": "school calendar",
+      "link": { "url": "https://www.google.com/calendar/event?eid=...", "label": "Calendar" } }
   ]
 }
 ```
@@ -34,6 +35,9 @@ things that need a decision, a booking, coverage, or a heads-up.
 - `title`: short, under about 40 characters. It is the label on the bar.
 - `detail`: one or two sentences, shown when the item is tapped. What it means and what to do.
 - `source`: where it came from, in words: "school calendar", "Family calendar", "mail from the school, Nov 28".
+- `link`: optional, `{ "url": "...", "label": "..." }`. Where the item gets done or read: the registration
+  page, the form, the email, the calendar event. It opens from the item's detail panel. The page's link rules
+  apply: https, only addresses found in the sources, a short label that says what it opens.
 
 ### Lanes
 
@@ -69,6 +73,9 @@ things that need a decision, a booking, coverage, or a heads-up.
 - **Keep it readable.** Around 15 to 60 items for six months. More than that and nothing stands out.
 - If there is not enough to stand behind (no calendar this run, say), write `"items": []` rather than a thin
   guess. The build says the view is empty rather than pretending.
+
+- **Give every booking window and deadline a link** when the sources have one. A window that says "camp
+  registration opens" is far more useful when it opens the registration page.
 
 `build-site.mjs` drops any item it cannot draw (unknown lane, bad date, out of range) and reports how many it
 dropped. It never fixes an item up silently.
