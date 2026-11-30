@@ -22,15 +22,17 @@ async function run() {
   if (!exp) { await click(() => menuItem(/^more$/i), '"Export chat" or "More" in the chat menu'); exp = await find(() => menuItem(/^export chat$/i), 2500); }
   if (!exp) throw new Error('could not find "Export chat"');
   exp.click(); await new Promise(r => setTimeout(r, 250));
-  // The dialog asks about media: pick "Without media", or untick "Include media" and press Export.
-  const without = await find(() => button(/without media/i), 4000);
+  // WhatsApp Web's dialog (Nov 2026): "Entire chat" or "Custom date range", then Export. The web export is text
+  // only (a zip of chat.txt and chat.md), so there is no media question. Entire chat, because each export
+  // replaces the last one filed and the brief picks out the recent weeks itself.
+  await find(() => dialog(), 4000) || (() => { throw new Error('the export dialog did not open'); })();
+  const entire = await find(() => option(/^entire chat$/i), 1500);
+  if (entire && !isChosen(entire)) { entire.click(); await new Promise(r => setTimeout(r, 200)); }
+  if (entire && !isChosen(entire)) throw new Error('could not select "Entire chat"');
+  // Older versions asked about media instead: prefer "Without media" when it is offered.
+  const without = button(/without media/i);
   if (without) without.click();
-  else {
-    const media = await find(() => [...document.querySelectorAll('[role="dialog"] input[type="checkbox"], [role="dialog"] [role="checkbox"]')]
-      .find(c => /media/i.test(c.closest('label,div')?.textContent || '')), 1500);
-    if (media && (media.checked || media.getAttribute('aria-checked') === 'true')) media.click();
-    await click(() => button(/^export$/i), 'the Export button');
-  }
+  else await click(() => button(/^export$/i), 'the Export button');
   toast(`Exported "${chat}". It will appear in Downloads/Dadmin WhatsApp.`);
   return { ok: true, chat };
 }
@@ -55,6 +57,23 @@ function button(re) {
   const hits = [...document.querySelectorAll('[role="dialog"] button, [role="dialog"] [role="button"], [data-animate-modal-popup] button, [data-animate-modal-popup] [role="button"]')]
     .filter(el => visible(el) && re.test(seen(el)));
   return hits.find(el => !hits.some(o => o !== el && el.contains(o))) || null;
+}
+function dialog() { return [...document.querySelectorAll('[role="dialog"], [data-animate-modal-popup]')].find(visible) || null; }
+// A choice in the dialog: a radio (input or role=radio) whose label reads as given, or the label itself.
+function option(re) {
+  const d = dialog(); if (!d) return null;
+  for (const r of d.querySelectorAll('input[type="radio"], [role="radio"]')) {
+    const label = r.closest('label') || (r.id && d.querySelector(`label[for="${CSS.escape(r.id)}"]`)) || r.parentElement;
+    if (label && re.test(seen(label)) || re.test(r.getAttribute('aria-label') || '')) return r;
+  }
+  const lab = [...d.querySelectorAll('label, [role="button"], div[tabindex]')].filter(el => visible(el) && re.test(seen(el)));
+  return lab.find(el => !lab.some(o => o !== el && el.contains(o))) || null;
+}
+function isChosen(el) {
+  if (el.matches?.('input[type="radio"]')) return el.checked;
+  if (el.getAttribute?.('aria-checked') != null) return el.getAttribute('aria-checked') === 'true';
+  const r = el.querySelector?.('input[type="radio"], [role="radio"]');
+  return r ? (r.checked || r.getAttribute('aria-checked') === 'true') : true; // a plain label: trust the click
 }
 async function find(get, ms) {
   const end = Date.now() + ms;

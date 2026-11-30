@@ -8,7 +8,7 @@ Downloads. The weekly brief reads `chat.txt` and reports each group's age.
 ## What it does and does not do
 
 It clicks WhatsApp's own menu, the same way you would: chat menu, Export chat (or More, then Export chat, on
-older versions), Without media. It reads
+older versions), Entire chat, Export. WhatsApp Web exports text only: a zip holding `chat.txt` and `chat.md`. It reads
 only the chat's name from the page. It exports **one chat per keypress, only when you press it**. There is no
 loop over chats, no schedule and no background reading.
 
