@@ -16,9 +16,12 @@ async function run() {
   toast(`Exporting "${chat}"...`);
 
   await click(() => header.querySelector('[aria-label="Menu"], [title="Menu"], [data-icon="menu"]')?.closest('button,[role="button"]') || header.querySelector('[data-icon="menu"]'), 'the chat menu (⋮)');
-  // Export sits directly in the menu on some versions and under "More" on others.
-  if (!(await find(() => menuItem(/^export chat$/i), 800))) await click(() => menuItem(/^more$/i), '"More" in the chat menu');
-  await click(() => menuItem(/^export chat$/i), '"Export chat"');
+  // Export sits directly in the chat menu on current WhatsApp Web (CJ, Nov 2026) and under "More" on older
+  // versions. Wait for the menu to finish opening before deciding it is not there.
+  let exp = await find(() => menuItem(/^export chat$/i), 2500);
+  if (!exp) { await click(() => menuItem(/^more$/i), '"Export chat" or "More" in the chat menu'); exp = await find(() => menuItem(/^export chat$/i), 2500); }
+  if (!exp) throw new Error('could not find "Export chat"');
+  exp.click(); await new Promise(r => setTimeout(r, 250));
   // The dialog asks about media: pick "Without media", or untick "Include media" and press Export.
   const without = await find(() => button(/without media/i), 4000);
   if (without) without.click();
@@ -38,13 +41,20 @@ function chatName(header) {
   return t.trim();
 }
 function visible(el) { return el && el.offsetParent !== null; }
+// What a person sees: innerText skips the hidden <title> inside each icon, which textContent would include
+// ("Export chat" next to an icon titled "download" reads as "downloadExport chat" and never matches).
+function seen(el) { return (el.innerText || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim(); }
+// The innermost clickable element whose visible text is exactly the label, so "Export chat" never matches
+// "Close chat" or "Clear chat", and a whole menu container is never clicked by accident.
 function menuItem(re) {
-  return [...document.querySelectorAll('[role="application"] li, [role="menu"] [role="menuitem"], [role="menuitem"], li[role="button"], div[role="button"]')]
-    .find(el => visible(el) && re.test((el.textContent || el.getAttribute('aria-label') || '').trim()));
+  const hits = [...document.querySelectorAll('li, [role="menuitem"], [role="button"], button, div[tabindex]')]
+    .filter(el => visible(el) && re.test(seen(el)));
+  return hits.find(el => !hits.some(o => o !== el && el.contains(o))) || null;
 }
 function button(re) {
-  return [...document.querySelectorAll('[role="dialog"] button, [role="dialog"] [role="button"], [data-animate-modal-popup] button')]
-    .find(el => visible(el) && re.test((el.textContent || el.getAttribute('aria-label') || '').trim()));
+  const hits = [...document.querySelectorAll('[role="dialog"] button, [role="dialog"] [role="button"], [data-animate-modal-popup] button, [data-animate-modal-popup] [role="button"]')]
+    .filter(el => visible(el) && re.test(seen(el)));
+  return hits.find(el => !hits.some(o => o !== el && el.contains(o))) || null;
 }
 async function find(get, ms) {
   const end = Date.now() + ms;
