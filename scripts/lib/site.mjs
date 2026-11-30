@@ -112,15 +112,23 @@ export function validateHorizon(h, { today }) {
 // `extent` is how many days an item occupies on screen, label included: a number for every item, or a function
 // of the item, so a short bar with a long name outside it reserves room for the name.
 export function packRows(items, extent = 10) {
-  const rowsEnd = []; const placed = [];
   const ext = typeof extent === 'function' ? extent : () => extent;
+  return packSpans(items, it => [day(it.start).getTime() / 864e5, day(it.start).getTime() / 864e5 + Math.max(daysBetween(it.start, it.end) + 1, ext(it))]);
+}
+
+// The general form: span(it) gives the [from, to) an item occupies on screen in any unit, label included,
+// which can reach left of the item's date (a label flipped to the left near the right edge). Each item takes
+// the first row where it overlaps nothing already placed.
+export function packSpans(items, span) {
+  const rows = []; const placed = [];
   for (const it of items) {
-    const visualEnd = addDays(it.start, Math.max(daysBetween(it.start, it.end), ext(it) - 1));
-    let r = rowsEnd.findIndex(e => e < it.start);
-    if (r < 0) { r = rowsEnd.length; rowsEnd.push(visualEnd); } else rowsEnd[r] = visualEnd;
+    const [a, b] = span(it);
+    let r = rows.findIndex(row => row.every(([x, y]) => b <= x || a >= y));
+    if (r < 0) { r = rows.length; rows.push([]); }
+    rows[r].push([a, b]);
     placed.push({ ...it, row: r });
   }
-  return { rows: rowsEnd.length, items: placed };
+  return { rows: rows.length, items: placed };
 }
 
 // Week buckets for the list view: every Monday from the week containing `from` through `to`.

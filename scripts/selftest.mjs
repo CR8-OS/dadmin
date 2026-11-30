@@ -15,7 +15,7 @@
 import fs from 'fs';
 import { mondayOf, weekTag, fitnessFailures, resolveArchiveWeek, contentStamp } from './lib/page.mjs';
 import { countMojibake, fileUrl, parseArgs } from './lib/paths.mjs';
-import { parseArchive, injectNav, validateHorizon, packRows, weekBuckets } from './lib/site.mjs';
+import { parseArchive, injectNav, validateHorizon, packRows, packSpans, weekBuckets } from './lib/site.mjs';
 import { renderAhead, renderArchive } from './lib/site-pages.mjs';
 
 let passed = 0;
@@ -151,6 +151,9 @@ check('archive keeps dated weeks, pairs pdf+html, newest first, skips (current)'
   const p = packRows([{ start: '2026-12-01', end: '2026-12-10' }, { start: '2026-12-05', end: '2026-12-06' }, { start: '2027-02-01', end: '2027-02-01' }]);
   check('overlapping items stack, distant ones reuse a row', [p.rows, p.items.map(i => i.row)], [2, [0, 1, 0]]);
   check('single-day items close together do not collide', packRows([{ start: '2026-12-01', end: '2026-12-01' }, { start: '2026-12-04', end: '2026-12-04' }]).rows, 2);
+  // A label flipped to the left near the right edge occupies space before its date; packing must see that.
+  check('a span reaching left is not stacked onto what it would cover', packSpans([{ n: 'a' }, { n: 'b' }], it => it.n === 'a' ? [10, 40] : [35, 60]).rows, 2);
+  check('spans that only touch share a row', packSpans([{ n: 'a' }, { n: 'b' }], it => it.n === 'a' ? [10, 40] : [40, 60]).rows, 1);
   const wb = weekBuckets('2026-12-02', '2026-12-20', [{ start: '2026-12-06', end: '2026-12-08', title: 'span' }]);
   check('weeks start on the Monday before the range', wb.map(w => w.monday), ['2026-11-30', '2026-12-07', '2026-12-14']);
   check('an item crossing a week boundary shows in both weeks', wb.map(w => w.items.length), [1, 1, 0]);

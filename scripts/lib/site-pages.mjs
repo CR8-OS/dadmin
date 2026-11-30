@@ -1,7 +1,7 @@
 // The archive and Ahead pages. Pure: data in, HTML string out.
 // Design follows reference/week-ahead-artifact.md: one typeface, six sizes with an 11px floor, colour for today
 // and deadlines only, category as a dot plus a word, both themes, tabular numerals, prints cleanly.
-import { LANES, esc, longDate, addDays, daysBetween, packRows, weekBuckets, navHtml, NAV_CSS } from './site.mjs';
+import { LANES, esc, longDate, addDays, daysBetween, packSpans, weekBuckets, navHtml, NAV_CSS } from './site.mjs';
 
 const FONT = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@300..800&display=swap">';
 
@@ -85,15 +85,23 @@ export function renderAhead(h, { today, generated = '', problems = 0 } = {}) {
   const PX_PER_DAY = 900 / span, labelPx = (it) => it.title.length * 7.2 + 28;
   const days = (it) => daysBetween(it.start, it.end) + 1;
   const fits = (it) => it.start !== it.end && days(it) * PX_PER_DAY >= labelPx(it);
-  const extent = (it) => fits(it) ? days(it) : days(it) + Math.ceil(labelPx(it) / PX_PER_DAY) + 1;
+  // On-screen span of an item in days from the range start, label included. A label that would run off the
+  // right edge is drawn on the left of its marker instead, and its span reaches left to match.
+  const labelDays = (it) => Math.ceil(labelPx(it) / PX_PER_DAY) + 1;
+  const flips = (it) => !fits(it) && daysBetween(h.from, it.end) + 1 + labelDays(it) > span;
+  const spanOf = (it) => {
+    const s = daysBetween(h.from, it.start), e = daysBetween(h.from, it.end) + 1;
+    return fits(it) ? [s, e] : flips(it) ? [s - labelDays(it), e] : [s, e + labelDays(it)];
+  };
 
   const lanesHtml = LANES.map(l => {
     const its = h.items.filter(it => it.lane === l.id);
-    const { rows, items } = packRows(its, extent);
+    const { rows, items } = packSpans(its, spanOf);
     const bars = items.map(it => {
       const left = pct(it.start); const width = Math.max(Number(pct(addDays(it.end, 1))) - Number(left), 0.6).toFixed(3);
       const shape = it.start === it.end ? ' one' : fits(it) ? '' : ' short';
-      return `<button class="bar k-${it.kind}${shape}" style="left:${left}%;${shape === ' one' ? '' : `width:${width}%;`}top:${it.row * 30 + 6}px" ${data(it)}><span>${esc(it.title)}</span></button>`;
+      const flip = shape && flips(it) ? ' flip' : '';
+      return `<button class="bar k-${it.kind}${shape}${flip}" style="left:${left}%;${shape === ' one' ? '' : `width:${width}%;`}top:${it.row * 30 + 6}px" ${data(it)}><span>${esc(it.title)}</span></button>`;
     }).join('');
     return `<div class="lane" style="--c:var(${l.token})"><div class="lab"><span class="dot"></span>${esc(l.label)}<em>${its.length}</em></div>`
       + `<div class="track" style="height:${Math.max(rows, 1) * 30 + 12}px">${bars || '<span class="none">Nothing yet</span>'}</div></div>`;
@@ -133,6 +141,9 @@ export function renderAhead(h, { today, generated = '', problems = 0 } = {}) {
 .bar.one::before{content:"";position:absolute;left:2px;top:8px;width:8px;height:8px;border-radius:50%;background:var(--c)}
 .bar.one span{max-width:200px}
 .bar.short span{position:absolute;left:calc(100% + 6px);top:0;max-width:none;overflow:visible;color:var(--ink)}
+.bar.short.flip span{left:auto;right:calc(100% + 6px)}
+.bar.one.flip{transform:translateX(-100%);padding-left:0;padding-right:14px;text-align:right}
+.bar.one.flip::before{left:auto;right:2px}
 .bar.k-deadline::before{border-radius:1px;transform:rotate(45deg);background:var(--mark)}
 .bar.k-closure{box-shadow:inset 3px 0 0 var(--closure);background:var(--mark-bg)}
 .bar.k-window{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 22%,var(--card)) 0 6px,color-mix(in srgb,var(--c) 10%,var(--card)) 6px 12px)}
