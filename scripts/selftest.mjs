@@ -13,6 +13,11 @@
  */
 
 import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import zlib from 'zlib';
+import { spawnSync } from 'child_process';
+import { parseExportName, matchGroupFolder, readZip, chatTextOf } from './lib/whatsapp-files.mjs';
 import { mondayOf, weekTag, fitnessFailures, resolveArchiveWeek, contentStamp } from './lib/page.mjs';
 import { countMojibake, fileUrl, parseArgs } from './lib/paths.mjs';
 import { parseArchive, injectNav, validateHorizon, packRows, packSpans, weekBuckets } from './lib/site.mjs';
@@ -170,6 +175,55 @@ check('archive keeps dated weeks, pairs pdf+html, newest first, skips (current)'
   const lh = renderAhead(lk, { today });
   truthy('link addresses are escaped into the page', lh.includes('data-u="https://forms.example.org/a?x=1&amp;y=2"') && !lh.includes('javascript:alert') && !lh.includes('onmouseover'));
   truthy('the archive marks this week', renderArchive([{ tag: '2026-11-30', html: 'Week Ahead 2026-11-30.html', pdf: null, stamp: 'Updated Mon Nov 30' }], { currentTag: '2026-11-30' }).includes('This week'));
+}
+
+console.log('\nwhatsapp exports: naming, matching, unzipping, filing');
+{
+  check('the extension\'s name is parsed', parseExportName('First Grade 2026-27 🍎__2026-11-30_1446.zip'), { chat: 'First Grade 2026-27 🍎', stamp: '2026-11-30_1446', ext: 'zip' });
+  check('a uniquified duplicate still parses', parseExportName('family__2026-11-30_1449 (1).zip')?.stamp, '2026-11-30_1449');
+  check('WhatsApp\'s own name uses the file time', parseExportName('WhatsApp Chat - Family.zip', new Date(2026, 10, 30, 9, 5)), { chat: 'Family', stamp: '2026-11-30_0905', ext: 'zip' });
+  check('anything else is left alone', parseExportName('holiday photos.zip', new Date()), null);
+  const folders = ['whatsapp- first grade 2026-27', 'whatsapp-family', 'archive-2025'];
+  check('a chat finds its hand-made folder despite case, emoji and prefix', [matchGroupFolder('First Grade 2026-27 🍎', folders), matchGroupFolder('Family', folders)], ['whatsapp- first grade 2026-27', 'whatsapp-family']);
+  check('a new chat matches nothing', matchGroupFolder('Soccer parents', folders), null);
+
+  // Build a real zip in memory: one deflated .txt, one stored .md, with a data-descriptor-style local header.
+  const zipOf = (files) => {
+    const locals = [], central = []; let off = 0;
+    for (const [name, text, deflate] of files) {
+      const raw = Buffer.from(text), body = deflate ? zlib.deflateRawSync(raw) : raw, nb = Buffer.from(name);
+      const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(deflate ? 8 : 0, 8); lh.writeUInt16LE(nb.length, 26);
+      const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(deflate ? 8 : 0, 10); ch.writeUInt32LE(body.length, 20);
+      ch.writeUInt32LE(raw.length, 24); ch.writeUInt16LE(nb.length, 28); ch.writeUInt32LE(off, 42);
+      locals.push(lh, nb, body); central.push(ch, nb); off += 30 + nb.length + body.length;
+    }
+    const cd = Buffer.concat(central), end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10);
+    end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+    return Buffer.concat([...locals, cd, end]);
+  };
+  const z = zipOf([['chat.txt', '11/30/26, 2:46 PM - Priya: Picnic moved to Saturday!\nBring a coat', true], ['chat.md', '# md', false]]);
+  const entries = readZip(z);
+  check('the zip reader inflates and keeps stored entries', entries.map(e => [e.name, e.data.toString()]), [['chat.txt', '11/30/26, 2:46 PM - Priya: Picnic moved to Saturday!\nBring a coat'], ['chat.md', '# md']]);
+  check('the chat text is the .txt', chatTextOf(entries).name, 'chat.txt');
+
+  // End to end on temp folders: a newer export lands, an older one only archives, the hand-made folder is reused.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dadmin-wa-'));
+  const dl = path.join(tmp, 'dl'), dataDir = path.join(tmp, 'data');
+  fs.mkdirSync(dl); fs.mkdirSync(path.join(dataDir, 'whatsapp', 'whatsapp- first grade 2026-27'), { recursive: true });
+  const filer = () => spawnSync(process.execPath, [new URL('./file-whatsapp-exports.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), '--from', dl],
+    { encoding: 'utf8', env: { ...process.env, DADMIN_DATA: dataDir, DADMIN_ARCHIVE: tmp, DADMIN_PAGE: path.join(tmp, 'p.html') } });
+  // Two separate runs, newest first: an older export found later must not overwrite what is filed.
+  fs.writeFileSync(path.join(dl, 'First Grade 2026-27 🍎__2026-11-30_1446.zip'), z);
+  const r = filer();
+  fs.writeFileSync(path.join(dl, 'First Grade 2026-27 🍎__2026-11-01_0900.zip'), zipOf([['chat.txt', 'OLD', true]]));
+  const r2 = filer();
+  const g = path.join(dataDir, 'whatsapp', 'whatsapp- first grade 2026-27');
+  check('the filer exits cleanly', [r.status, r2.status], [0, 0]);
+  check('an older export found later does not replace the newer one', fs.existsSync(path.join(g, 'chat.txt')) && fs.readFileSync(path.join(g, 'chat.txt'), 'utf8').startsWith('11/30/26'), true);
+  check('both zips are archived and Downloads is cleared', [fs.readdirSync(path.join(g, 'archive')).length, fs.readdirSync(dl).length], [2, 0]);
+  truthy('the filer prints the group and time, not chat content', !/Priya|Picnic/.test(r.stdout));
+  fs.rmSync(tmp, { recursive: true, force: true });
 }
 
 console.log(`\n${passed} passed, ${failed} failed\n`);

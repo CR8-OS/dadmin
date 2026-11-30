@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Dadmin: export this WhatsApp chat",
+  "version": "0.1.0",
+  "description": "One keypress exports the WhatsApp Web chat you are looking at, without media, and names the file for Dadmin. One chat per press; nothing runs on its own.",
+  "permissions": ["downloads"],
+  "host_permissions": ["https://web.whatsapp.com/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["https://web.whatsapp.com/*"], "js": ["content.js"] }],
+  "commands": {
+    "export-chat": {
+      "suggested_key": { "default": "Alt+Shift+E", "mac": "Alt+Shift+E" },
+      "description": "Export the open WhatsApp chat for Dadmin"
+    }
+  }
+}
